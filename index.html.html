@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<title>Kalkulator mesečne BRUTO plače</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    body { 
+        font-family: Arial, sans-serif; 
+        text-align: center; 
+        margin: 10px; 
+        font-size: 14px; 
+        background: #f9f9f9;
+    }
+    h2 { font-size: 18px; margin-bottom: 15px; }
+
+    .form-container { 
+        display: block; 
+        max-width: 400px; 
+        margin: 0 auto; 
+        padding: 15px; 
+        border: 1px solid #ccc; 
+        border-radius: 8px; 
+        background: #fff;
+    }
+    .form-row { 
+        display: flex; 
+        flex-direction: column; 
+        margin-top: 10px; 
+    }
+    label { 
+        margin-bottom: 5px; 
+        font-weight: bold; 
+        font-size: 13px;
+    }
+    input { 
+        padding: 8px; 
+        font-size: 14px; 
+        border: 1px solid #ccc; 
+        border-radius: 5px; 
+    }
+    button { 
+        margin-top: 12px; 
+        padding: 10px; 
+        font-size: 14px; 
+        width: 100%; 
+        border: none; 
+        border-radius: 5px; 
+        background: #007BFF; 
+        color: white; 
+        font-weight: bold; 
+        cursor: pointer;
+    }
+    button:nth-of-type(2) {
+        background: #6c757d;
+    }
+    button:hover { opacity: 0.9; }
+
+    #result { 
+        margin-top: 20px; 
+        display: flex; 
+        flex-direction: column; 
+        gap: 15px; 
+    }
+    .result-block { 
+        border:1px solid #ccc; 
+        padding:15px; 
+        border-radius:5px; 
+        background: #fff; 
+        text-align:left; 
+        font-size: 13px;
+    }
+    .result-block strong { font-size: 14px; }
+    .details { display:none; margin-top:10px; }
+
+    /* Mobilna optimizacija */
+    @media (max-width: 480px) {
+        body { font-size: 13px; }
+        h2 { font-size: 16px; }
+        .form-container { padding: 12px; }
+        input, button { font-size: 13px; }
+        .result-block { font-size: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<h2>Kalkulator mesečne BRUTO plače</h2>
+
+<div class="form-container">
+    <div class="form-row"><label>Osnovna plača (€):</label><input type="number" id="basic_pay" step="0.01" value="840"></div>
+    <div class="form-row"><label>Število delovnih ur v mesecu:</label><input type="number" id="max_hours" step="0.01" value="184"></div>
+    <div class="form-row"><label>Število ur rednega dela:</label><input type="number" id="hours_worked" step="0.01" value="160"></div>
+    <div class="form-row"><label>Nočne ure (+50%):</label><input type="number" id="night_hours" step="0.01" value="0"></div>
+    <div class="form-row"><label>Popoldanske ure (+10%):</label><input type="number" id="popoldanske_ure" step="0.01" value="40"></div>
+    <div class="form-row"><label>Dodatek za minulo delo (%):</label><input type="number" id="minulo_delo" step="0.01" value="7.5"></div>
+    <div class="form-row"><label>Dodatek za stalnost (%):</label><input type="number" id="stalnost" step="0.01" value="1"></div>
+    <div class="form-row"><label>Stimulacija (%):</label><input type="number" id="stimulacija" step="0.01" value="15"></div>
+    
+    <button onclick="calculateWage()">Izračunaj plačo</button>
+    <button onclick="resetForm()">Ponastavi</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+const MINIMAL_BASIC_WAGE = 1277;
+
+function calculateWage() {
+    const basic_pay = parseFloat(document.getElementById('basic_pay').value) || 0;
+    const max_hours = parseFloat(document.getElementById('max_hours').value) || 0;
+    const hours_worked = parseFloat(document.getElementById('hours_worked').value) || 0;
+    const night_hours = parseFloat(document.getElementById('night_hours').value) || 0;
+    const popoldanske_ure = parseFloat(document.getElementById('popoldanske_ure').value) || 0;
+    const minulo_delo_proc = (parseFloat(document.getElementById('minulo_delo').value) || 0) / 100;
+    const stalnost_proc = (parseFloat(document.getElementById('stalnost').value) || 0) / 100;
+    const stimulacija_proc = (parseFloat(document.getElementById('stimulacija').value) || 0) / 100;
+
+    if(basic_pay <=0 || max_hours <=0 || hours_worked <0) {
+        alert("Vnesite pozitivne vrednosti!");
+        return;
+    }
+
+    const hourly_rate = basic_pay / max_hours;
+    const normal_pay = (hours_worked <= max_hours) ? hourly_rate * hours_worked : basic_pay;
+    const popoldanski_dodatek = popoldanske_ure * hourly_rate * 0.1;
+    const night_shift_bonus = night_hours * hourly_rate * 0.5;
+    const dodatek_minulo = hourly_rate * minulo_delo_proc * hours_worked;
+    const dodatek_stalnost = hourly_rate * stalnost_proc * hours_worked;
+    const dodatek_stimulacija = hourly_rate * stimulacija_proc * hours_worked;
+    const minimal_hourly_rate = MINIMAL_BASIC_WAGE / max_hours;
+    const dodatek = (hourly_rate < minimal_hourly_rate) ? (minimal_hourly_rate - hourly_rate) * Math.min(hours_worked, max_hours) : 0;
+    const bruto_placa = normal_pay + popoldanski_dodatek + night_shift_bonus 
+                        + dodatek_minulo + dodatek_stalnost + dodatek_stimulacija + dodatek;
+
+    const resultDiv = document.getElementById('result');
+
+    const newResult = document.createElement('div');
+    newResult.classList.add('result-block');
+    newResult.innerHTML = `
+<strong>Osnovna plača: ${basic_pay.toFixed(2)} €</strong><br>
+<div class="details">
+Urna postavka:             ${hourly_rate.toFixed(2)} €<br>
+Dodatek popoldansko:       ${popoldanski_dodatek.toFixed(2)} €<br>
+Dodatek nočno delo:        ${night_shift_bonus.toFixed(2)} €<br>
+Dodatek minulo delo:       ${dodatek_minulo.toFixed(2)} €<br>
+Dodatek stalnost:          ${dodatek_stalnost.toFixed(2)} €<br>
+Dodatek stimulacija:       ${dodatek_stimulacija.toFixed(2)} €<br>
+Dodatek (min. plača):      ${dodatek.toFixed(2)} €<br>
+----------------------------------<br>
+</div>
+<strong>Bruto plača:       ${bruto_placa.toFixed(2)} €</strong><br>
+<button onclick="toggleDetails(this)">Prikaži podrobnosti</button>
+    `;
+
+    resultDiv.appendChild(newResult);
+}
+
+function toggleDetails(button) {
+    const details = button.parentElement.querySelector('.details');
+    if (details.style.display === "none" || details.style.display === "") {
+        details.style.display = "block";
+        button.textContent = "Skrij podrobnosti";
+    } else {
+        details.style.display = "none";
+        button.textContent = "Prikaži podrobnosti";
+    }
+}
+
+function resetForm() {
+    document.getElementById('basic_pay').value = 840;
+    document.getElementById('max_hours').value = 184;
+    document.getElementById('hours_worked').value = 160;
+    document.getElementById('night_hours').value = 0;
+    document.getElementById('popoldanske_ure').value = 40;
+    document.getElementById('minulo_delo').value = 7.5;
+    document.getElementById('stalnost').value = 1;
+    document.getElementById('stimulacija').value = 15;
+    document.getElementById('result').innerHTML = '';
+}
+</script>
+
+</body>
+</html>
